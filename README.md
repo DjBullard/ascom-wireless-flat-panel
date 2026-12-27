@@ -13,6 +13,8 @@ I do not charge anything to create and maintain these open-source projects. But 
 * [ASCOM Driver](#ascom-driver)
   + [Downloading And Installing The Driver](#downloading-and-installing-the-driver)
   + [Compiling The Driver (For Developers Only)](#compiling-the-driver-for-developers-only)
+* [INDI Driver (Linux)](#indi-driver-linux)
+* [Quick Python Control (macOS/Linux/Windows)](#quick-python-control-macoslinuxwindows)
 * [Arduino Firmware](#arduino-firmware)
   + [Microcontroller Compatibility](#microcontroller-compatibility)
   + [Compiling And Uploading The Firmware](#compiling-and-uploading-the-firmware)
@@ -145,6 +147,46 @@ You can install the ASCOM driver by simply running the executable setup file tha
 * **Build fails with errors like `The type or namespace name 'Devices' does not exist in the namespace 'Windows'` or `The referenced component 'Windows' could not be found`**: you're missing the Windows SDK's metadata component — see the Windows 10/11 SDK prerequisite above.
 * **Build succeeds, but the device doesn't show up in the ASCOM Chooser**: you likely forgot to run Visual Studio as administrator. Close Visual Studio, reopen it as administrator, and do a clean rebuild (`Build > Rebuild Solution`, not just `Build Solution`) — this ensures the COM registration step actually re-runs.
 * **You want the DLL without building it yourself**: prebuilt versions are attached to the [Releases page](https://github.com/jlecomte/ascom-wireless-flat-panel/releases).
+
+## INDI Driver (Linux)
+
+An INDI driver for Ekos/KStars and other INDI clients is available in the
+[`INDI_Driver/`](INDI_Driver/) directory. It talks to the panel directly over
+BlueZ (D-Bus) and exposes the standard INDI LightBox properties
+(`FLAT_LIGHT_CONTROL`, `FLAT_LIGHT_INTENSITY` 0–1023).
+
+```bash
+sudo apt install build-essential cmake pkg-config libindi-dev libglib2.0-dev
+cmake -S INDI_Driver -B INDI_Driver/build -DCMAKE_BUILD_TYPE=Release
+cmake --build INDI_Driver/build -j
+sudo cmake --install INDI_Driver/build --prefix /usr
+indiserver indi_darkskygeek_flatpanel
+```
+
+The Bluetooth address can be left empty for auto-discovery, or set via the
+`BLE_ADDRESS` property. Note: the stock firmware decodes the 2-byte brightness
+as **big-endian** (`(data[0] << 8) + data[1]`), which is the driver's default;
+use the `BYTE_ORDER` property if your firmware expects little-endian. See
+[`INDI_Driver/README.md`](INDI_Driver/README.md) for details and
+troubleshooting.
+
+## Quick Python Control (macOS/Linux/Windows)
+
+For temporary control without INDI, [`python/flatpanel.py`](python/flatpanel.py)
+uses [bleak](https://github.com/hbldh/bleak):
+
+```bash
+pip install -r python/requirements.txt
+python3 python/flatpanel.py scan
+python3 python/flatpanel.py scan --save     # remember the panel
+python3 python/flatpanel.py on 512
+python3 python/flatpanel.py set 300
+python3 python/flatpanel.py off
+python3 python/flatpanel.py repl            # interactive session
+```
+
+Use `--address <MAC-or-UUID>` to pick a specific panel, and `--byte-order le`
+if your firmware uses little-endian encoding.
 
 ## Arduino Firmware
 
